@@ -84,7 +84,11 @@ button{cursor:pointer}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .section-t{font-family:var(--f-display);font-size:15px;font-weight:700;margin:26px 0 10px;letter-spacing:.02em;color:var(--muted)}
 .visits{display:grid;gap:8px;margin-bottom:12px}
-.visit-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.hint{font-size:12px;color:var(--muted)}
+.visit-row{display:flex;gap:8px;align-items:stretch}
+.trash{flex:none;width:52px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);color:var(--bad)}
+.trash svg{width:22px;height:22px}
+.visit-card{flex:1;min-width:0;display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
 .visit-card .vc-main{flex:1;min-width:0}
 .visit-card strong{display:block;font-size:16px}
 .visit-card small{color:var(--muted)}
@@ -170,8 +174,8 @@ button{cursor:pointer}
   <form class="panel" id="newForm" autocomplete="off">
     <div class="field">
       <label for="fStore">매장</label>
-      <input id="fStore" list="storeList" placeholder="예: 철산점" required>
-      <datalist id="storeList"></datalist>
+      <input id="fStore" placeholder="플로우에 있는 가맹점 이름 그대로" autocomplete="off" required>
+      <span class="hint">플로우 가맹점 프로젝트 이름을 그대로 적어 주세요. 예: [028]철산점</span>
     </div>
     <div class="row2">
       <div class="field">
@@ -283,7 +287,6 @@ const ITEM = Object.fromEntries(ITEMS.map(i => [i.k, i]));
 const TEMPS = [['oven','오븐'],['topping','토핑대'],['freezer','냉동고'],['walkin','워크인']];
 const GRADES = [['good','우수'],['warn','주의'],['bad','조치']];
 const GRADE_LABEL = Object.fromEntries(GRADES);
-const STORES = ['강남논현점','강북점','검단신도시점','검단점','계양점','공덕점','공릉점','관악점','구리점','구산점','구월점','금천구청점','김포걸포점','답십리점','대방점','도곡점','독립문점','돈암점','동탄점','등촌점','매탄인계점','문래점','민락점','발산점','부천점','부평점','사가정점','삼송점','상계점','상록수점','서교점','석촌점','성남신흥점','송도점','수원정자점','시흥은행점','신정뉴타운점','약수점','왕십리점','운정점','원곡점','원종점','월곡점','위례점','인천논현점','일산서구점','자양점','주안점','철산점','청라점','탄현점','파주금릉점','평택고덕점','하남점','화정점','흑석점'];
 
 const itemNo = it => it.extra ? '+' : String(Number(it.k));
 const itemLabel = it => it.extra ? it.n : `${Number(it.k)}. ${it.n}`;
@@ -308,6 +311,7 @@ const el = (tag, attrs={}, ...kids) => {
   for (const c of kids) if (c != null) e.append(c);
   return e;
 };
+const TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg>';
 const CAM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
 /* ---------- 저장소 (IndexedDB, 안 되면 메모리) ---------- */
@@ -456,15 +460,17 @@ async function renderHome() {
   for (const v of visits) {
     const c = photoCounts[v.id] || { photos: 0, items: new Set() };
     const exported = v.exportedAt && v.exportedAt >= (v.updatedAt || 0);
-    list.append(el('button', { class: 'visit-card', type: 'button', onclick: () => openVisit(v.id) },
-      el('div', { class: 'vc-main' },
-        el('strong', { text: v.store }),
-        el('small', { class: 'num-t', text: `${fmtDate(v.date)} · 사진 ${c.photos}장 · ${c.items.size}/${ITEMS.length} 항목` })),
-      el('span', { class: 'pill ' + (exported ? 'ok' : 'todo'), text: exported ? '저장함' : (c.photos ? '저장 전' : '진행 중') }),
+    const trash = el('button', { class: 'trash', type: 'button', 'aria-label': `${v.store} 점검 삭제`, onclick: async () => { if (await deleteVisit(v, c.photos)) renderHome(); } });
+    trash.innerHTML = TRASH_SVG;
+    list.append(el('div', { class: 'visit-row' },
+      el('button', { class: 'visit-card', type: 'button', onclick: () => openVisit(v.id) },
+        el('div', { class: 'vc-main' },
+          el('strong', { text: v.store }),
+          el('small', { class: 'num-t', text: `${fmtDate(v.date)} · 사진 ${c.photos}장 · ${c.items.size}/${ITEMS.length} 항목` })),
+        el('span', { class: 'pill ' + (exported ? 'ok' : 'todo'), text: exported ? '저장함' : (c.photos ? '저장 전' : '진행 중') })),
+      trash,
     ));
   }
-  const recent = [...new Set(visits.map(v => v.store))];
-  $('storeList').replaceChildren(...[...recent, ...STORES.filter(s => !recent.includes(s))].map(s => el('option', { value: s })));
   try {
     if (navigator.storage && navigator.storage.estimate) {
       const { usage } = await navigator.storage.estimate();
@@ -697,12 +703,16 @@ async function exportZip() {
   }
 }
 $('zipBtn2').onclick = exportZip;
-$('delVisit').onclick = async () => {
-  const v = cur;
-  if (!await confirmBox(`${v.store} ${fmtDate(v.date)} 점검과 사진 ${curPhotos.length}장을 모두 지울까요? 되돌릴 수 없어요.`, '모두 삭제')) return;
-  for (const p of curPhotos) await DB.delPhoto(p.id);
+async function deleteVisit(v, count) {
+  const warn = v.exportedAt ? '' : (count ? ' 아직 ZIP으로 저장하지 않았어요.' : '');
+  if (!await confirmBox(`${v.store} ${fmtDate(v.date)} 점검과 사진 ${count}장을 모두 지울까요?${warn} 되돌릴 수 없어요.`, '모두 삭제')) return false;
+  for (const p of await DB.photosOf(v.id)) await DB.delPhoto(p.id);
   await DB.delVisit(v.id);
-  closeVisit(); toast('점검을 지웠어요');
+  toast('점검을 지웠어요');
+  return true;
+}
+$('delVisit').onclick = async () => {
+  if (await deleteVisit(cur, curPhotos.length)) closeVisit();
 };
 
 /* ---------- 시작 ---------- */

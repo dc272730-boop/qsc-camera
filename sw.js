@@ -1,4 +1,4 @@
-const C = "qsc-v2";
+const C = "qsc-v3";
 const F = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png",
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"];
 self.addEventListener("install", e => {
