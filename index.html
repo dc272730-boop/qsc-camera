@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>QSC 점검 카메라</title>
+<meta name="theme-color" content="#2F6B4E">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="QSC 카메라">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 한 손 조작용 단일 컬럼. 위에 고정 바, 아래로 항목 카드가 쭉 이어짐 */
+:root{
+  --bg:#F3F5F2; --surface:#FFFFFF; --sunk:#E8ECE7; --line:#D5DCD4;
+  --fg:#18221C; --muted:#5D6B62;
+  --accent:#2F6B4E; --accent-fg:#FFFFFF; --accent-soft:#DCEBE2;
+  --good:#2E7D4F; --good-soft:#DDF0E3;
+  --warn:#B7791F; --warn-soft:#FBEFD5;
+  --bad:#C2412D; --bad-soft:#F9E0DA;
+  --shade:rgba(10,20,14,.72);
+  --f-display:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#1A211D; --sunk:#232C26; --line:#2F3A33;
+  --fg:#E7EEE9; --muted:#9AAA9F;
+  --accent:#78C29C; --accent-fg:#0E1A13; --accent-soft:#1F3A2B;
+  --good:#6CCB92; --good-soft:#1C3527;
+  --warn:#E8B04E; --warn-soft:#3A2E14;
+  --bad:#F07F6B; --bad-soft:#3D1F19;
+  --shade:rgba(0,0,0,.8);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#1A211D; --sunk:#232C26; --line:#2F3A33;
+  --fg:#E7EEE9; --muted:#9AAA9F;
+  --accent:#78C29C; --accent-fg:#0E1A13; --accent-soft:#1F3A2B;
+  --good:#6CCB92; --good-soft:#1C3527;
+  --warn:#E8B04E; --warn-soft:#3A2E14;
+  --bad:#F07F6B; --bad-soft:#3D1F19;
+  --shade:rgba(0,0,0,.8);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.num-t{font-variant-numeric:tabular-nums}
+
+/* 상단 바 */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding-block:10px;min-height:56px}
+.bar h1{font-family:var(--f-display);font-size:18px;font-weight:700;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sub{display:block;font-family:var(--f-body);font-size:12px;font-weight:400;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:500;min-height:42px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.ghost{border-color:transparent;background:transparent;padding-inline:8px}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* 홈 */
+.intro{padding-block:22px 6px}
+.intro h2{font-family:var(--f-display);font-size:24px;line-height:1.25;margin:0 0 6px;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);max-width:34em}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:12px}
+.field{display:grid;gap:4px}
+.field label{font-size:13px;color:var(--muted);font-weight:500}
+.field input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px;font-size:16px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.section-t{font-family:var(--f-display);font-size:15px;font-weight:700;margin:26px 0 10px;letter-spacing:.02em;color:var(--muted)}
+.visits{display:grid;gap:8px;margin-bottom:12px}
+.visit-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.visit-card .vc-main{flex:1;min-width:0}
+.visit-card strong{display:block;font-size:16px}
+.visit-card small{color:var(--muted)}
+.pill{font-size:12px;font-weight:500;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+.pill.todo{background:var(--warn-soft);color:var(--warn)}
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:18px;color:var(--muted);text-align:center}
+.settings{display:grid;gap:10px;padding-bottom:40px}
+.toggle{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.toggle span{flex:1}
+.toggle input{width:22px;height:22px;accent-color:var(--accent)}
+.note{font-size:13px;color:var(--muted)}
+.warnbox{background:var(--warn-soft);color:var(--fg);border-radius:var(--r);padding:12px 14px;font-size:14px;margin-top:14px}
+
+/* 점검 화면 */
+.progress{display:grid;gap:6px;padding-block:14px 4px}
+.progress .ptext{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.progress .ptext b{color:var(--fg)}
+.track{height:8px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.filters{display:flex;gap:6px;padding-block:10px 0;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.group-t{font-family:var(--f-display);font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:22px 0 8px}
+.items{display:grid;gap:10px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;gap:10px}
+.item.has{border-color:var(--accent)}
+.ihead{display:flex;align-items:center;gap:10px}
+.inum{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--sunk);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.item.has .inum{background:var(--accent);color:var(--accent-fg)}
+.ihead h3{flex:1;min-width:0;margin:0;font-size:15px;font-weight:700}
+.icount{font-size:12px;color:var(--muted)}
+.grades{display:flex;gap:6px}
+.grade{flex:1;border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 0;font-size:13px;font-weight:500;color:var(--muted)}
+.grade[data-g="good"][aria-pressed="true"]{background:var(--good-soft);color:var(--good);border-color:var(--good)}
+.grade[data-g="warn"][aria-pressed="true"]{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.grade[data-g="bad"][aria-pressed="true"]{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.temps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.temps label{display:grid;gap:2px;font-size:11px;color:var(--muted);text-align:center}
+.temps input{width:100%;min-width:0;text-align:center;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 2px;font-size:16px;font-variant-numeric:tabular-nums}
+.thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.thumb{position:relative;aspect-ratio:1;max-width:100%;border-radius:8px;overflow:hidden;border:0;padding:0;background:var(--sunk)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.shoot{aspect-ratio:1;max-width:100%;border-radius:8px;border:1.5px dashed var(--accent);background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;align-content:center;gap:2px;font-size:12px;font-weight:700}
+.shoot svg{width:26px;height:26px}
+.ifoot{display:flex;gap:8px;align-items:center}
+.ifoot textarea{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;font-size:15px;resize:vertical;min-height:40px}
+.album{font-size:12px;color:var(--muted);background:none;border:0;text-decoration:underline;padding:4px}
+.visit-foot{display:grid;gap:10px;padding-block:26px 48px}
+.busy{position:fixed;inset:0;z-index:30;background:var(--shade);display:grid;place-items:center;color:#fff;font-weight:500}
+
+/* 사진 보기 */
+.viewer{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-rows:auto 1fr auto;color:#fff}
+.viewer .vtop,.viewer .vbot{display:flex;align-items:center;gap:8px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.viewer .vtop{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.viewer .vbot{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));justify-content:space-between}
+.viewer .vtitle{flex:1;min-width:0;font-size:14px}
+.viewer .stage{display:grid;place-items:center;min-height:0;overflow:hidden}
+.viewer .stage img{max-width:100%;max-height:100%;object-fit:contain}
+.viewer .btn{background:rgba(255,255,255,.12);border-color:transparent;color:#fff}
+.viewer .btn.danger{color:#FF9C8A}
+
+/* 확인 창, 토스트 */
+.dialog{position:fixed;inset:0;z-index:40;background:var(--shade);display:grid;place-items:end center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.dialog .box{width:100%;max-width:420px;background:var(--surface);border-radius:16px;padding:18px;display:grid;gap:14px}
+.dialog p{margin:0;font-size:16px}
+.dialog .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<header class="bar">
+  <div class="wrap" id="barInner"></div>
+</header>
+
+<main id="home" class="wrap">
+  <section class="intro">
+    <h2>QSC 점검 카메라</h2>
+    <p>여기서 찍은 사진은 이 앱 안에만 저장돼서 개인 사진첩에 섞이지 않아요. 매장과 항목별로 정리해 두었다가 한 번에 내보내면 돼요.</p>
+  </section>
+
+  <form class="panel" id="newForm" autocomplete="off">
+    <div class="field">
+      <label for="fStore">매장</label>
+      <input id="fStore" list="storeList" placeholder="예: 철산점" required>
+      <datalist id="storeList"></datalist>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="fDate">방문일</label>
+        <input id="fDate" type="date" required>
+      </div>
+      <div class="field">
+        <label for="fWho">점검자</label>
+        <input id="fWho" placeholder="선택">
+      </div>
+    </div>
+    <button class="btn primary" type="submit">점검 시작</button>
+  </form>
+
+  <h3 class="section-t">진행한 점검</h3>
+  <div class="visits" id="visitList"></div>
+
+  <h3 class="section-t">설정</h3>
+  <div class="settings">
+    <label class="toggle" for="optStamp">
+      <span>사진에 매장·항목·시간 글씨 넣기</span>
+      <input type="checkbox" id="optStamp" checked>
+    </label>
+    <div class="note" id="storageNote"></div>
+    <div class="warnbox" id="memWarn" hidden>이 화면에서는 사진을 기기에 보관할 수 없어요. 앱을 닫기 전에 꼭 ZIP으로 저장하세요.</div>
+  </div>
+</main>
+
+<main id="visit" class="wrap" hidden>
+  <div class="progress">
+    <div class="ptext"><span>사진 찍은 항목 <b class="num-t" id="pDone">0</b> / <span class="num-t" id="pTotal">24</span></span><span class="num-t" id="pPhotos">사진 0장</span></div>
+    <div class="track"><i id="pBar" style="width:0%"></i></div>
+  </div>
+  <div class="filters">
+    <button class="chip" id="fAll" aria-pressed="true" type="button">전체</button>
+    <button class="chip" id="fTodo" aria-pressed="false" type="button">안 찍은 항목</button>
+    <button class="chip" id="fFlag" aria-pressed="false" type="button">주의·조치</button>
+  </div>
+  <div id="itemGroups"></div>
+  <div class="visit-foot">
+    <button class="btn primary" id="zipBtn2" type="button">ZIP으로 저장</button>
+    <p class="note">ZIP 안에는 항목별 사진과 등급·온도·메모를 정리한 <b>점검메모.txt</b>가 같이 들어가요.</p>
+    <button class="btn danger" id="delVisit" type="button">이 점검 삭제</button>
+  </div>
+</main>
+
+<div class="viewer" id="viewer" hidden>
+  <div class="vtop">
+    <div class="vtitle" id="vTitle"></div>
+    <button class="btn" id="vClose" type="button">닫기</button>
+  </div>
+  <div class="stage"><img id="vImg" alt=""></div>
+  <div class="vbot">
+    <button class="btn" id="vPrev" type="button">‹ 이전</button>
+    <button class="btn" id="vSave" type="button">사진 저장</button>
+    <button class="btn danger" id="vDel" type="button">삭제</button>
+    <button class="btn" id="vNext" type="button">다음 ›</button>
+  </div>
+</div>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="box">
+    <p id="dMsg"></p>
+    <div class="acts">
+      <button class="btn" id="dNo" type="button">취소</button>
+      <button class="btn primary" id="dYes" type="button">확인</button>
+    </div>
+  </div>
+</div>
+<div class="busy" id="busy" hidden><span id="busyText">처리 중…</span></div>
+<div class="toast" id="toast" role="status"></div>
+
+<input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+<input type="file" id="albumInput" accept="image/*" multiple hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ---------- 점검 항목 (2025 하반기 QSC 하위업무 기준) ---------- */
+const ITEMS = [
+  ['01','구비·관리','구비 및 표시사항'],
+  ['02','구비·관리','DID 기기 전원 확인'],
+  ['03','구비·관리','식재료 및 직원식 관리'],
+  ['04','구비·관리','오븐·워크인·냉장고·냉동고 온도'],
+  ['05','구비·관리','반죽 및 숙성 관리'],
+  ['06','구비·관리','토핑/사이드 확인'],
+  ['07','구비·관리','사입 여부 체크'],
+  ['08','매장 구역','매장 외부/홀'],
+  ['09','매장 구역','POS/오더테이블'],
+  ['10','매장 구역','커팅테이블'],
+  ['11','매장 구역','오븐기/후드'],
+  ['12','매장 구역','전자레인지'],
+  ['13','매장 구역','토핑대/냉장고/냉동고'],
+  ['14','매장 구역','워크인'],
+  ['15','매장 구역','롤러기/반죽 작업 공간'],
+  ['16','매장 구역','반죽기/숙성기'],
+  ['17','매장 구역','피자 팬/뚜껑'],
+  ['18','매장 구역','칼, 도마 보관'],
+  ['19','매장 구역','행주/주방 바닥'],
+  ['20','매장 구역','복장 및 위생'],
+  ['21','매장 구역','쓰레기 분리 관리'],
+  ['A1','추가 확인','재료 손질 확인'],
+  ['A2','추가 확인','발효기'],
+  ['A3','추가 확인','홍보물, 부착물 확인'],
+].map(([k,g,n]) => ({k, g, n, extra: k[0]==='A', temps: k==='04'}));
+const ITEM = Object.fromEntries(ITEMS.map(i => [i.k, i]));
+const TEMPS = [['oven','오븐'],['topping','토핑대'],['freezer','냉동고'],['walkin','워크인']];
+const GRADES = [['good','우수'],['warn','주의'],['bad','조치']];
+const GRADE_LABEL = Object.fromEntries(GRADES);
+const STORES = ['강남논현점','강북점','검단신도시점','검단점','계양점','공덕점','공릉점','관악점','구리점','구산점','구월점','금천구청점','김포걸포점','답십리점','대방점','도곡점','독립문점','돈암점','동탄점','등촌점','매탄인계점','문래점','민락점','발산점','부천점','부평점','사가정점','삼송점','상계점','상록수점','서교점','석촌점','성남신흥점','송도점','수원정자점','시흥은행점','신정뉴타운점','약수점','왕십리점','운정점','원곡점','원종점','월곡점','위례점','인천논현점','일산서구점','자양점','주안점','철산점','청라점','탄현점','파주금릉점','평택고덕점','하남점','화정점','흑석점'];
+
+const itemNo = it => it.extra ? '+' : String(Number(it.k));
+const itemLabel = it => it.extra ? it.n : `${Number(it.k)}. ${it.n}`;
+const safe = s => String(s).replace(/[\\/:*?"<>|,\s·]+/g,'').slice(0,40) || '항목';
+const itemFile = it => it.extra ? `추가.${safe(it.n)}` : `${it.k}.${safe(it.n)}`;
+const pad2 = n => String(n).padStart(2,'0');
+const ymd = d => d.replace(/-/g,'');
+const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
+const fmtDT = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+const fmtDate = iso => { const [y,m,dd]=iso.split('-'); const w='일월화수목금토'[new Date(+y,+m-1,+dd).getDay()]; return `${+m}월 ${+dd}일 (${w})`; };
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const $ = id => document.getElementById(id);
+const el = (tag, attrs={}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids) if (c != null) e.append(c);
+  return e;
+};
+const CAM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
+/* ---------- 저장소 (IndexedDB, 안 되면 메모리) ---------- */
+let idb = null;
+const mem = { visits: new Map(), photos: new Map() };
+function openDB() {
+  return new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open('qsc-camera', 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        d.createObjectStore('visits', { keyPath: 'id' });
+        d.createObjectStore('photos', { keyPath: 'id' }).createIndex('visitId', 'visitId');
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      setTimeout(() => rej(new Error('timeout')), 4000);
+    } catch (e) { rej(e); }
+  });
+}
+function req(store, mode, fn) {
+  if (!idb) return Promise.resolve(fn(null));
+  return new Promise((res, rej) => {
+    const t = idb.transaction(store, mode);
+    let out; const r = fn(t.objectStore(store));
+    if (r) r.onsuccess = () => { out = r.result; };
+    t.oncomplete = () => res(out);
+    t.onerror = t.onabort = () => rej(t.error);
+  });
+}
+const DB = {
+  allVisits: () => idb ? req('visits','readonly', s => s.getAll()) : Promise.resolve([...mem.visits.values()]),
+  putVisit: v => idb ? req('visits','readwrite', s => s.put(v)) : (mem.visits.set(v.id, v), Promise.resolve()),
+  delVisit: id => idb ? req('visits','readwrite', s => s.delete(id)) : (mem.visits.delete(id), Promise.resolve()),
+  allPhotos: () => idb ? req('photos','readonly', s => s.getAll()) : Promise.resolve([...mem.photos.values()]),
+  photosOf: vid => idb ? req('photos','readonly', s => s.index('visitId').getAll(vid)) : Promise.resolve([...mem.photos.values()].filter(p => p.visitId === vid)),
+  putPhoto: p => idb ? req('photos','readwrite', s => s.put(p)) : (mem.photos.set(p.id, p), Promise.resolve()),
+  delPhoto: id => idb ? req('photos','readwrite', s => s.delete(id)) : (mem.photos.delete(id), Promise.resolve()),
+};
+
+/* ---------- 설정 ---------- */
+const pref = {
+  get(k, d) { try { const v = localStorage.getItem('qsc.'+k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('qsc.'+k, JSON.stringify(v)); } catch {} },
+};
+
+/* ---------- 상태 ---------- */
+let visits = [];
+let photoCounts = {};       // visitId -> {photos, items}
+let cur = null;             // 현재 점검
+let curPhotos = [];         // 현재 점검 사진들
+const urlCache = new Map(); // photoId -> objectURL
+let filter = 'all';
+let shootTarget = null;
+let viewerList = [], viewerIdx = 0;
+
+const photoURL = p => { if (!urlCache.has(p.id)) urlCache.set(p.id, URL.createObjectURL(p.blob)); return urlCache.get(p.id); };
+const clearURLs = () => { for (const u of urlCache.values()) URL.revokeObjectURL(u); urlCache.clear(); };
+const photosFor = k => curPhotos.filter(p => p.itemKey === k).sort((a,b) => a.takenAt - b.takenAt);
+const itemState = k => (cur.items[k] ||= {});
+
+/* ---------- 공통 UI ---------- */
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
+}
+function confirmBox(msg, yes='확인') {
+  return new Promise(res => {
+    $('dMsg').textContent = msg; $('dYes').textContent = yes; $('dialog').hidden = false;
+    const done = v => { $('dialog').hidden = true; $('dYes').onclick = $('dNo').onclick = null; res(v); };
+    $('dYes').onclick = () => done(true); $('dNo').onclick = () => done(false);
+  });
+}
+function busy(on, text='처리 중…') { $('busyText').textContent = text; $('busy').hidden = !on; }
+
+/* ---------- 파일 저장 (artifact downloads → 일반 다운로드) ---------- */
+let dlPromise = null;
+function getDownloads() {
+  if (!dlPromise) dlPromise = (window.claude && typeof window.claude.use === 'function')
+    ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
+  return dlPromise;
+}
+async function saveFile(filename, blob) {
+  const dl = await getDownloads();
+  if (dl) {
+    try { await dl.save({ filename, data: blob }); return true; }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') toast('저장을 취소했어요');
+      else if (c === 'rate_limited') toast('저장 창이 이미 열려 있어요. 잠시 후 다시 눌러 주세요');
+      else if (c === 'host_unavailable') toast('이 앱에서는 파일 저장이 안 돼요. 브라우저에서 열어 주세요');
+      else toast('저장하지 못했어요: ' + (e && e.message || c || '알 수 없는 오류'));
+      return false;
+    }
+  }
+  // 폰 브라우저/설치 앱: 공유 시트(카톡·플로우·파일에 저장)로 넘김
+  try {
+    const type = filename.endsWith('.zip') ? 'application/zip' : 'image/jpeg';
+    const file = new File([blob], filename, { type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: filename });
+      return true;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') { toast('저장을 취소했어요'); return false; }
+  }
+  try {
+    const a = el('a', { href: URL.createObjectURL(blob), download: filename });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return true;
+  } catch { toast('이 화면에서는 파일을 저장할 수 없어요'); return false; }
+}
+
+/* ---------- 상단 바 ---------- */
+function renderBar() {
+  const b = $('barInner'); b.replaceChildren();
+  if (!cur) {
+    b.append(el('h1', {}, 'QSC 점검 카메라', el('span', { class: 'sub', text: '서오릉피자 가맹점 방문 점검' })));
+  } else {
+    b.append(
+      el('button', { class: 'btn ghost', type: 'button', onclick: closeVisit, 'aria-label': '목록으로' }, '‹ 목록'),
+      el('h1', {}, cur.store, el('span', { class: 'sub', text: fmtDate(cur.date) + (cur.who ? ` · ${cur.who}` : '') })),
+      el('button', { class: 'btn primary', type: 'button', onclick: exportZip }, 'ZIP 저장'),
+    );
+  }
+}
+
+/* ---------- 홈 ---------- */
+async function loadCounts() {
+  const all = await DB.allPhotos();
+  photoCounts = {};
+  for (const p of all) {
+    const c = photoCounts[p.visitId] ||= { photos: 0, items: new Set() };
+    c.photos++; c.items.add(p.itemKey);
+  }
+}
+async function renderHome() {
+  visits = (await DB.allVisits()).sort((a,b) => (b.date+b.createdAt).localeCompare(a.date+a.createdAt));
+  await loadCounts();
+  const list = $('visitList'); list.replaceChildren();
+  if (!visits.length) {
+    list.append(el('div', { class: 'empty', text: '아직 점검 기록이 없어요. 위에서 매장을 고르고 점검을 시작해 보세요.' }));
+  }
+  for (const v of visits) {
+    const c = photoCounts[v.id] || { photos: 0, items: new Set() };
+    const exported = v.exportedAt && v.exportedAt >= (v.updatedAt || 0);
+    list.append(el('button', { class: 'visit-card', type: 'button', onclick: () => openVisit(v.id) },
+      el('div', { class: 'vc-main' },
+        el('strong', { text: v.store }),
+        el('small', { class: 'num-t', text: `${fmtDate(v.date)} · 사진 ${c.photos}장 · ${c.items.size}/${ITEMS.length} 항목` })),
+      el('span', { class: 'pill ' + (exported ? 'ok' : 'todo'), text: exported ? '저장함' : (c.photos ? '저장 전' : '진행 중') }),
+    ));
+  }
+  const recent = [...new Set(visits.map(v => v.store))];
+  $('storeList').replaceChildren(...[...recent, ...STORES.filter(s => !recent.includes(s))].map(s => el('option', { value: s })));
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const { usage } = await navigator.storage.estimate();
+      $('storageNote').textContent = `이 기기에 보관 중인 사진 용량: 약 ${(usage/1048576).toFixed(1)}MB. 저장(ZIP)까지 끝난 점검은 지워서 공간을 비워 주세요.`;
+    }
+  } catch {}
+}
+
+$('newForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const store = $('fStore').value.trim();
+  if (!store) { $('fStore').focus(); return; }
+  const v = { id: uid(), store, date: $('fDate').value || todayISO(), who: $('fWho').value.trim(), createdAt: Date.now(), updatedAt: Date.now(), items: {} };
+  await DB.putVisit(v);
+  pref.set('who', v.who);
+  $('fStore').value = '';
+  openVisit(v.id);
+});
+$('optStamp').addEventListener('change', e => pref.set('stamp', e.target.checked));
+
+/* ---------- 점검 화면 ---------- */
+async function openVisit(id) {
+  cur = (await DB.allVisits()).find(v => v.id === id);
+  if (!cur) return;
+  cur.items ||= {};
+  clearURLs();
+  curPhotos = await DB.photosOf(id);
+  filter = 'all';
+  $('home').hidden = true; $('visit').hidden = false;
+  renderBar(); renderItems(); window.scrollTo(0, 0);
+}
+function closeVisit() {
+  cur = null; curPhotos = []; clearURLs();
+  $('visit').hidden = true; $('home').hidden = false;
+  renderBar(); renderHome(); window.scrollTo(0, 0);
+}
+let saveTimer;
+function touchVisit() {
+  cur.updatedAt = Date.now();
+  clearTimeout(saveTimer);
+  const snap = cur;
+  saveTimer = setTimeout(() => DB.putVisit(snap).catch(() => toast('저장 중 문제가 생겼어요')), 300);
+}
+
+function renderProgress() {
+  const done = ITEMS.filter(i => curPhotos.some(p => p.itemKey === i.k)).length;
+  $('pDone').textContent = done; $('pTotal').textContent = ITEMS.length;
+  $('pPhotos').textContent = `사진 ${curPhotos.length}장`;
+  $('pBar').style.width = (done / ITEMS.length * 100).toFixed(1) + '%';
+  for (const [id, f] of [['fAll','all'],['fTodo','todo'],['fFlag','flag']]) $(id).setAttribute('aria-pressed', String(filter === f));
+}
+function visibleItem(it) {
+  if (filter === 'todo') return !curPhotos.some(p => p.itemKey === it.k);
+  if (filter === 'flag') { const g = (cur.items[it.k] || {}).grade; return g === 'warn' || g === 'bad'; }
+  return true;
+}
+function renderItems() {
+  renderProgress();
+  const host = $('itemGroups'); host.replaceChildren();
+  let group = null, box = null, shown = 0;
+  for (const it of ITEMS) {
+    if (!visibleItem(it)) continue;
+    if (it.g !== group) { group = it.g; host.append(el('h4', { class: 'group-t', text: group })); box = el('div', { class: 'items' }); host.append(box); }
+    box.append(itemCard(it)); shown++;
+  }
+  if (!shown) host.append(el('div', { class: 'empty', style: 'margin-top:16px', text: filter === 'todo' ? '모든 항목을 찍었어요.' : '주의·조치로 표시한 항목이 없어요.' }));
+}
+function rerenderItem(k) {
+  const old = document.querySelector(`.item[data-k="${k}"]`);
+  if (old) old.replaceWith(itemCard(ITEM[k]));
+  renderProgress();
+}
+function itemCard(it) {
+  const st = cur.items[it.k] || {};
+  const ph = photosFor(it.k);
+  const card = el('section', { class: 'item' + (ph.length ? ' has' : ''), 'data-k': it.k });
+
+  card.append(el('div', { class: 'ihead' },
+    el('span', { class: 'inum', text: itemNo(it) }),
+    el('h3', { text: it.n }),
+    el('span', { class: 'icount num-t', text: ph.length ? `${ph.length}장` : '' })));
+
+  const grades = el('div', { class: 'grades', role: 'group', 'aria-label': '등급' });
+  for (const [g, label] of GRADES) {
+    grades.append(el('button', { class: 'grade', type: 'button', 'data-g': g, 'aria-pressed': String(st.grade === g), text: label,
+      onclick: () => { const s = itemState(it.k); s.grade = s.grade === g ? undefined : g; touchVisit(); rerenderItem(it.k); } }));
+  }
+  card.append(grades);
+
+  if (it.temps) {
+    const t = el('div', { class: 'temps' });
+    for (const [key, label] of TEMPS) {
+      const inp = el('input', { id: `t-${key}`, inputmode: 'decimal', placeholder: '℃', value: (st.temps || {})[key] || '' });
+      inp.addEventListener('input', () => { const s = itemState(it.k); (s.temps ||= {})[key] = inp.value.trim(); touchVisit(); });
+      t.append(el('label', { for: `t-${key}` }, label, inp));
+    }
+    card.append(t);
+  }
+
+  const thumbs = el('div', { class: 'thumbs' });
+  ph.forEach((p, i) => {
+    thumbs.append(el('button', { class: 'thumb', type: 'button', 'aria-label': `${it.n} 사진 ${i+1} 크게 보기`, onclick: () => openViewer(it.k, i) },
+      el('img', { src: photoURL(p), alt: '', loading: 'lazy' })));
+  });
+  const shoot = el('button', { class: 'shoot', type: 'button', onclick: () => shoot_(it.k, false) });
+  shoot.innerHTML = CAM_SVG + '<span>촬영</span>';
+  thumbs.append(shoot);
+  card.append(thumbs);
+
+  const memo = el('textarea', { id: `m-${it.k}`, rows: '1', placeholder: '메모 (선택)' });
+  memo.value = st.memo || '';
+  memo.addEventListener('input', () => { itemState(it.k).memo = memo.value; touchVisit(); });
+  card.append(el('div', { class: 'ifoot' }, memo,
+    el('button', { class: 'album', type: 'button', onclick: () => shoot_(it.k, true), text: '앨범에서' })));
+  return card;
+}
+
+for (const [id, f] of [['fAll','all'],['fTodo','todo'],['fFlag','flag']]) $(id).addEventListener('click', () => { filter = f; renderItems(); });
+
+/* ---------- 촬영 ---------- */
+function shoot_(k, fromAlbum) {
+  shootTarget = k;
+  const inp = fromAlbum ? $('albumInput') : $('camInput');
+  inp.value = '';
+  inp.click();
+}
+async function makeJpeg(file, it) {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = src; await img.decode();
+    const MAX = 1920;
+    const sc = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * sc), h = Math.round(img.naturalHeight * sc);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+    if ($('optStamp').checked) {
+      const fs = Math.max(16, Math.round(Math.min(w, h) * 0.04));
+      const pad = Math.round(fs * 0.6), bh = fs + pad * 2;
+      x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, h - bh, w, bh);
+      x.fillStyle = '#FFFFFF'; x.textBaseline = 'middle';
+      x.font = `700 ${fs}px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif`;
+      x.fillText(`${cur.store} · ${itemLabel(it)} · ${fmtDT(new Date())}`, pad, h - bh / 2, w - pad * 2);
+    }
+    return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('변환 실패')), 'image/jpeg', 0.85));
+  } finally { URL.revokeObjectURL(src); }
+}
+async function handleFiles(files) {
+  const k = shootTarget; if (!k || !cur || !files.length) return;
+  const it = ITEM[k];
+  busy(true, files.length > 1 ? `사진 ${files.length}장 정리 중…` : '사진 정리 중…');
+  let ok = 0;
+  try {
+    try { await document.fonts.ready; } catch {}
+    for (const f of files) {
+      try {
+        const blob = await makeJpeg(f, it);
+        const p = { id: uid(), visitId: cur.id, itemKey: k, blob, takenAt: Date.now() + ok };
+        await DB.putPhoto(p); curPhotos.push(p); ok++;
+      } catch (e) { console.error(e); }
+    }
+  } finally { busy(false); }
+  if (ok) { touchVisit(); rerenderItem(k); toast(`${it.n} · ${ok}장 저장했어요`); }
+  else toast('사진을 읽지 못했어요. 다시 찍어 주세요');
+}
+$('camInput').addEventListener('change', e => handleFiles([...e.target.files]));
+$('albumInput').addEventListener('change', e => handleFiles([...e.target.files]));
+
+/* ---------- 사진 보기 ---------- */
+function openViewer(k, i) { viewerList = photosFor(k); viewerIdx = i; showViewer(); $('viewer').hidden = false; }
+function showViewer() {
+  if (!viewerList.length) { $('viewer').hidden = true; return; }
+  viewerIdx = Math.max(0, Math.min(viewerIdx, viewerList.length - 1));
+  const p = viewerList[viewerIdx], it = ITEM[p.itemKey];
+  $('vImg').src = photoURL(p);
+  $('vTitle').textContent = `${itemLabel(it)} · ${viewerIdx + 1}/${viewerList.length}`;
+  $('vPrev').disabled = viewerIdx === 0; $('vNext').disabled = viewerIdx === viewerList.length - 1;
+}
+const fileNameFor = (p, n) => `${safe(cur.store)}_${itemFile(ITEM[p.itemKey])}_${ymd(cur.date)}_${pad2(n)}.jpg`;
+$('vClose').onclick = () => { $('viewer').hidden = true; };
+$('vPrev').onclick = () => { viewerIdx--; showViewer(); };
+$('vNext').onclick = () => { viewerIdx++; showViewer(); };
+$('vSave').onclick = () => { const p = viewerList[viewerIdx]; saveFile(fileNameFor(p, viewerIdx + 1), p.blob); };
+$('vDel').onclick = async () => {
+  const p = viewerList[viewerIdx];
+  if (!await confirmBox('이 사진을 지울까요? 지우면 되돌릴 수 없어요.', '삭제')) return;
+  await DB.delPhoto(p.id);
+  curPhotos = curPhotos.filter(x => x.id !== p.id);
+  if (urlCache.has(p.id)) { URL.revokeObjectURL(urlCache.get(p.id)); urlCache.delete(p.id); }
+  viewerList = photosFor(p.itemKey);
+  touchVisit(); rerenderItem(p.itemKey); showViewer(); toast('사진을 지웠어요');
+};
+
+/* ---------- 내보내기 ---------- */
+function summaryText() {
+  const L = [];
+  L.push(`[${cur.store}] QSC 점검 메모`);
+  L.push(`방문일: ${cur.date}${cur.who ? `   점검자: ${cur.who}` : ''}`);
+  const cnt = { good: 0, warn: 0, bad: 0 };
+  for (const it of ITEMS) { const g = (cur.items[it.k] || {}).grade; if (g) cnt[g]++; }
+  L.push(`등급: 우수 ${cnt.good} · 주의 ${cnt.warn} · 조치 ${cnt.bad}`);
+  const t = (cur.items['04'] || {}).temps || {};
+  if (Object.values(t).some(Boolean)) L.push('온도: ' + TEMPS.map(([k, n]) => `${n} ${t[k] ? t[k] + '℃' : '-'}`).join(' / '));
+  L.push('');
+  for (const it of ITEMS) {
+    const s = cur.items[it.k] || {}, n = photosFor(it.k).length;
+    if (!n && !s.grade && !s.memo) continue;
+    L.push(`${itemLabel(it)}  [${s.grade ? GRADE_LABEL[s.grade] : '-'}]  사진 ${n}장`);
+    if (s.memo) L.push(`   - ${s.memo.replace(/\n+/g, ' / ')}`);
+  }
+  const missing = ITEMS.filter(i => !photosFor(i.k).length).map(itemLabel);
+  if (missing.length) { L.push(''); L.push('사진 없는 항목: ' + missing.join(', ')); }
+  return L.join('\r\n') + '\r\n';
+}
+async function exportZip() {
+  if (!cur) return;
+  if (!curPhotos.length) { toast('아직 찍은 사진이 없어요'); return; }
+  if (typeof JSZip === 'undefined') { toast('ZIP 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); return; }
+  busy(true, 'ZIP 만드는 중…');
+  let blob, folder;
+  try {
+    folder = `${safe(cur.store)}_QSC_${ymd(cur.date)}`;
+    const zip = new JSZip(), f = zip.folder(folder);
+    for (const it of ITEMS) photosFor(it.k).forEach((p, i) => f.file(fileNameFor(p, i + 1), p.blob));
+    f.file('점검메모.txt', summaryText());
+    blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+  } catch (e) { busy(false); toast('ZIP을 만들지 못했어요'); return; }
+  busy(false);
+  if (await saveFile(`${folder}.zip`, blob)) {
+    cur.exportedAt = Date.now(); await DB.putVisit(cur); toast('ZIP으로 저장했어요');
+  }
+}
+$('zipBtn2').onclick = exportZip;
+$('delVisit').onclick = async () => {
+  const v = cur;
+  if (!await confirmBox(`${v.store} ${fmtDate(v.date)} 점검과 사진 ${curPhotos.length}장을 모두 지울까요? 되돌릴 수 없어요.`, '모두 삭제')) return;
+  for (const p of curPhotos) await DB.delPhoto(p.id);
+  await DB.delVisit(v.id);
+  closeVisit(); toast('점검을 지웠어요');
+};
+
+/* ---------- 시작 ---------- */
+async function boot() {
+  $('fDate').value = todayISO();
+  $('fWho').value = pref.get('who', '');
+  $('optStamp').checked = pref.get('stamp', true);
+  try { idb = await openDB(); } catch { idb = null; $('memWarn').hidden = false; }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
+  renderBar(); renderHome();
+  getDownloads();
+}
+boot();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

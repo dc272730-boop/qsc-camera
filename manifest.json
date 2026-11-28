@@ -1,0 +1,33 @@
+{
+  "name": "QSC 점검 카메라",
+  "short_name": "QSC 카메라",
+  "description": "매장 QSC 방문 사진을 항목별로 찍어 앱 안에 보관하고 ZIP으로 내보내기",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "ko",
+  "background_color": "#F3F5F2",
+  "theme_color": "#2F6B4E",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
